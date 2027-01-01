@@ -19,15 +19,23 @@ jobs:
           node-version: '22'
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --legacy-peer-deps --no-audit --no-fund
 
       - name: Build production web bundle
         run: npm run build
 
       - name: Package dist contents into itch.io ZIP
         run: |
-          cd dist
-          zip -r ../echoes-of-the-ruins-itch.zip .
+          test -f dist/index.html
+          python3 -c "
+          import os, zipfile
+          with zipfile.ZipFile('echoes-of-the-ruins-itch.zip', 'w', zipfile.ZIP_DEFLATED) as zf:
+              for root, _, files in os.walk('dist'):
+                  for f in files:
+                      full = os.path.join(root, f)
+                      zf.write(full, os.path.relpath(full, 'dist'))
+          print('Created echoes-of-the-ruins-itch.zip successfully')
+          "
 
       - name: Upload itch.io ZIP artifact
         uses: actions/upload-artifact@v4
