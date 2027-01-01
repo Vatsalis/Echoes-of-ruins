@@ -128,6 +128,7 @@ export class RuinsEngine {
   private lastDragY = 0;
   private isTouchDevice = false;
   private showTouchControls = false;
+  private userToggledTouch = false;
 
   // Loop management
   private frameId = 0;
@@ -140,9 +141,16 @@ export class RuinsEngine {
     this.onHudUpdate = onHudUpdate;
 
     this.isSoftwareGl = detectSoftwareGl();
+    const hasCoarsePointer =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches;
     this.isTouchDevice =
       typeof window !== 'undefined' &&
-      ('ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 768);
+      (hasCoarsePointer ||
+        'ontouchstart' in window ||
+        navigator.maxTouchPoints > 0 ||
+        window.innerWidth <= 900);
     this.showTouchControls = this.isTouchDevice;
 
     const width = Math.max(container.clientWidth, 1);
@@ -281,7 +289,23 @@ export class RuinsEngine {
     dom.addEventListener('contextmenu', this.onContextMenu);
     window.addEventListener('mousemove', this.onMouseMove);
     window.addEventListener('mouseup', this.onMouseUp);
+    window.addEventListener('touchstart', this.onFirstTouch, { passive: true });
+    window.addEventListener('pointerdown', this.onPointerDownDetectTouch);
   }
+
+  private onFirstTouch = (): void => {
+    this.isTouchDevice = true;
+    if (!this.userToggledTouch && !this.showTouchControls) {
+      this.showTouchControls = true;
+      this.publishHud();
+    }
+  };
+
+  private onPointerDownDetectTouch = (e: PointerEvent): void => {
+    if (e.pointerType === 'touch') {
+      this.onFirstTouch();
+    }
+  };
 
   private unbindEvents(): void {
     window.removeEventListener('keydown', this.onKeyDown);
@@ -295,6 +319,8 @@ export class RuinsEngine {
     dom.removeEventListener('contextmenu', this.onContextMenu);
     window.removeEventListener('mousemove', this.onMouseMove);
     window.removeEventListener('mouseup', this.onMouseUp);
+    window.removeEventListener('touchstart', this.onFirstTouch);
+    window.removeEventListener('pointerdown', this.onPointerDownDetectTouch);
     dom.removeEventListener('webglcontextlost', this.handleContextLost);
   }
 
@@ -500,6 +526,7 @@ export class RuinsEngine {
   }
 
   public toggleTouchControls(): void {
+    this.userToggledTouch = true;
     this.showTouchControls = !this.showTouchControls;
     this.publishHud();
   }
@@ -822,7 +849,7 @@ export class RuinsEngine {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
-    if (w <= 640 && !this.showTouchControls) {
+    if (w <= 900 && !this.userToggledTouch && !this.showTouchControls) {
       this.isTouchDevice = true;
       this.showTouchControls = true;
       this.publishHud();
