@@ -1,0 +1,6 @@
+{
+  "name": "Echoes of the Ruins",
+  "description": "A first-person 3D timeline-switching puzzle-adventure set inside a sunken ancient temple.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
