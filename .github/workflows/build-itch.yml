@@ -1,0 +1,37 @@
+name: Build itch.io ZIP
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build-zip:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build production web bundle
+        run: npm run build
+
+      - name: Package dist contents into itch.io ZIP
+        run: |
+          cd dist
+          zip -r ../echoes-of-the-ruins-itch.zip .
+
+      - name: Upload itch.io ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: echoes-of-the-ruins-itch
+          path: echoes-of-the-ruins-itch.zip
+          retention-days: 30
